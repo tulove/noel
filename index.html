@@ -30,17 +30,9 @@
   /* ---- Nền tranh giấy (hình 2) ---- */
   .bg {
     position: fixed; inset: -20px; z-index: 0; pointer-events: none;
-    background: var(--paper) url("img/nen.jpg") center / cover no-repeat;
+    /* Phủ kín toàn màn hình; lệch xuống dưới một chút để giữ tuần lộc và ngôi làng */
+    background: var(--paper) url("img/nen.jpg") center 62% / cover no-repeat;
     transition: transform .6s ease-out;
-  }
-  /* Màn hình ngang: giữ nguyên cả bức tranh ở giữa, hai bên hoà vào màu giấy */
-  @media (min-aspect-ratio: 3/4) {
-    .bg { background-size: auto 100%; }
-    .bg::before, .bg::after {   /* che mép ảnh, chuyển dần sang màu giấy */
-      content: ''; position: absolute; top: 0; bottom: 0; width: calc(50% - (50vh + 20px) * .747 + 70px);
-    }
-    .bg::before { left: 0; background: linear-gradient(90deg, var(--paper) calc(100% - 90px), transparent); }
-    .bg::after { right: 0; background: linear-gradient(-90deg, var(--paper) calc(100% - 90px), transparent); }
   }
   .veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(239,231,216,.55); opacity: 0; transition: opacity .8s ease; }
   .veil.on { opacity: 1; }
