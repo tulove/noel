@@ -364,7 +364,6 @@ const mode = { ...MODES.cover };
 let modeT = MODES.cover;
 function setMode(k) {
   modeT = MODES[k];
-  if (k === 2) santa.next = 0;          // cảnh bay: ông Noel bay ngang trời ngay
 }
 addEventListener('pointermove', e => {
   fx.tmx = e.clientX / innerWidth * 2 - 1;
@@ -616,57 +615,6 @@ function spawn(f, top) {
   return f;
 }
 
-// ---- Ông già Noel bay ngang trời, để lại vệt sáng lấp lánh ----
-const GOLD = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 32;
-  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-  gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(.3, 'rgba(255,200,110,.8)'); gr.addColorStop(1, 'rgba(255,150,60,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
-  return c;
-})();
-const santa = { active: false, next: 5, t: 0, dur: 7, y0: 0, size: 34, trail: [] };
-function updateSanta(dt) {
-  santa.next -= dt;
-  if (!santa.active && santa.next <= 0 && !reduceMotion) {
-    Object.assign(santa, {
-      active: true, t: 0, dur: mode.warp > .5 ? 3.5 : 7 + Math.random() * 2,
-      y0: H * (.1 + Math.random() * .16), size: W < 600 ? 24 : 34
-    });
-  }
-  if (santa.active) {
-    santa.t += dt / santa.dur;
-    const s = santa.size;
-    const x = -s * 4 + (W + s * 8) * santa.t;
-    const y = santa.y0 - Math.sin(santa.t * Math.PI) * H * .06 + Math.sin(santa.t * 40) * 3;
-    santa.x = x; santa.y = y;
-    for (let k = 0; k < 3; k++)
-      santa.trail.push({ x: x + Math.random() * s * .5, y: y - s * .2 + (Math.random() - .5) * s * .4,
-                         vx: -20 - Math.random() * 30, vy: 10 + Math.random() * 25, life: 1, r: 3 + Math.random() * 6 });
-    if (santa.t >= 1) { santa.active = false; santa.next = 12 + Math.random() * 10; }
-  }
-  for (const p of santa.trail) { p.life -= dt / 1.6; p.x += p.vx * dt; p.y += p.vy * dt; }
-  santa.trail = santa.trail.filter(p => p.life > 0);
-}
-function drawSanta() {
-  cx.globalCompositeOperation = 'lighter';
-  for (const p of santa.trail) {
-    cx.globalAlpha = p.life * (.6 + .4 * Math.sin(p.life * 30 + p.r));
-    const d = p.r * 2 * (.5 + p.life * .5);
-    cx.drawImage(GOLD, p.x - d / 2, p.y - d / 2, d, d);
-  }
-  cx.globalCompositeOperation = 'source-over';
-  if (!santa.active) return;
-  const s = santa.size, x = santa.x, y = santa.y;
-  cx.globalAlpha = Math.min(1, Math.sin(santa.t * Math.PI) * 3);
-  cx.font = `${s}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
-  cx.textBaseline = 'middle';
-  cx.shadowColor = 'rgba(255,210,120,.9)'; cx.shadowBlur = 18;
-  cx.fillText('🛷', x, y);
-  cx.fillText('🎅', x + s * .15, y - s * .55);
-  cx.fillText('🦌', x + s * 1.15, y - s * .1 + Math.sin(santa.t * 60) * 2);
-  cx.fillText('🦌', x + s * 2.15, y - s * .1 + Math.sin(santa.t * 60 + 1.5) * 2);
-  cx.shadowBlur = 0;
-}
 function resizeSnow() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
@@ -717,8 +665,6 @@ let last = performance.now();
     const d = f.r * (f.lvl ? 2.4 : 2);
     cx.drawImage(SOFT[f.lvl], x - d / 2, y - d / 2, d, d);
   }
-  updateSanta(dt);
-  drawSanta();
   requestAnimationFrame(frame);
 })(performance.now());
 </script>
