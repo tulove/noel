@@ -17,7 +17,12 @@
     background: radial-gradient(circle at 50% 0%, #1d3b6e, #0b1730 60%, #050b18);
     overflow-x: hidden;
   }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  canvas, .vignette { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #gl { z-index: 0; opacity: 0; transition: opacity 1.5s ease; }
+  #gl.on { opacity: 1; }
+  .vignette { z-index: 0; background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(0,0,0,.7)); }
+  #snow { z-index: 2; }
+  #cover p, #cover .to { text-shadow: 0 2px 10px #000, 0 0 2px #000; }
   [hidden] { display: none !important; }
   main { position: relative; z-index: 1; width: 100%; max-width: 440px; text-align: center; }
   h1 { font: 700 clamp(2.4rem, 12vw, 3.4rem)/1.2 'Dancing Script', cursive; color: #ffd76a; text-shadow: 0 0 18px rgba(255,200,80,.5); }
@@ -86,7 +91,9 @@
   @keyframes bob { from { transform: translateY(0) rotate(-8deg) } to { transform: translateY(-10px) rotate(8deg) } }
 
   .story-text {
-    min-height: 120px; margin: 18px 4px 0; font-size: 1.08rem; line-height: 1.7; text-align: left;
+    min-height: 120px; margin: 16px 0 0; padding: 12px 14px; border-radius: 16px;
+    font-size: 1.08rem; line-height: 1.7; text-align: left;
+    background: rgba(6, 10, 24, .62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     overflow-wrap: anywhere; cursor: pointer;
   }
   .story-text::after { content: '▍'; animation: twinkle .6s infinite alternate; color: #ffd76a; }
@@ -109,7 +116,7 @@
   .ps { margin-top: 12px; font-size: .85rem; opacity: .75; }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 
-  details { margin-top: 18px; text-align: left; background: rgba(255,255,255,.07); border-radius: 16px; padding: 12px 16px; }
+  details { margin-top: 18px; text-align: left; background: rgba(6, 10, 24, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 16px; padding: 12px 16px; }
   summary { cursor: pointer; font-weight: 700; text-align: center; }
   label { display: block; margin-top: 10px; font-size: .9rem; }
   input, textarea { width: 100%; margin-top: 4px; padding: 10px; border: 0; border-radius: 10px; font: 1rem Nunito, system-ui, sans-serif; }
@@ -120,6 +127,8 @@
 </style>
 </head>
 <body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 <main>
   <section id="cover">
@@ -248,7 +257,18 @@ function type(str) {
   function finishType() { clearInterval(typing); el.textContent = str; el.classList.add('done'); }
 }
 
+// ---- Hiệu ứng tan thành đốm sáng (hover hộp quà / nút "Mở thư", hoặc khi bấm) ----
+const burst = { hover: false, until: 0 };
+const isLast = () => !$('story').hidden && scene === SCENES.length - 1;
+const pulse = ms => { burst.until = performance.now() + ms; };
+$('open').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') burst.hover = true; });
+$('open').addEventListener('pointerleave', () => { burst.hover = false; });
+$('next').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && isLast()) burst.hover = true; });
+$('next').addEventListener('pointerleave', () => { burst.hover = false; });
+
 $('open').onclick = () => {
+  burst.hover = false;
+  pulse(900);
   $('cover').hidden = true;
   $('story').hidden = false;
   show(0);
@@ -257,6 +277,8 @@ $('open').onclick = () => {
 $('back').onclick = () => scene > 0 && show(scene - 1);
 $('next').onclick = () => {
   if (scene < SCENES.length - 1) return show(scene + 1);
+  burst.hover = false;
+  pulse(1100);
   clearInterval(typing);
   $('story').hidden = true;
   $('final').hidden = false;
@@ -317,28 +339,290 @@ $('share').onclick = async () => {
   }
 };
 
-// ---- Tuyết rơi ----
-const cv = $('snow'), cx = cv.getContext('2d');
-let flakes = [];
-function resize() {
-  cv.width = innerWidth; cv.height = innerHeight;
-  flakes = Array.from({ length: Math.min(160, innerWidth / 7) }, () => ({
-    x: Math.random() * cv.width, y: Math.random() * cv.height,
-    r: Math.random() * 2.5 + 1, v: Math.random() * .8 + .4
-  }));
-}
-addEventListener('resize', resize);
-resize();
-(function fall() {
-  cx.clearRect(0, 0, cv.width, cv.height);
-  cx.fillStyle = 'rgba(255,255,255,.8)';
-  for (const f of flakes) {
-    f.y += f.v; f.x += Math.sin(f.y / 40) * .4;
-    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
-    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill();
+// ---- Trạng thái chung: con trỏ, cuộn, hiệu ứng tan ----
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fx = {
+  mx: 0, my: 0, tmx: 0, tmy: 0,   // con trỏ theo toạ độ -1..1
+  vel: 0,                         // tốc độ bay do cuộn / vuốt
+  disp: 0,                        // 0 = vòm thông, 1 = tan thành đốm sáng
+  auto: 1                         // tự trôi về phía trước
+};
+addEventListener('pointermove', e => {
+  fx.tmx = e.clientX / innerWidth * 2 - 1;
+  fx.tmy = -(e.clientY / innerHeight * 2 - 1);
+});
+const addVel = v => { fx.vel = Math.max(-30, Math.min(30, fx.vel + v)); };
+addEventListener('wheel', e => addVel(e.deltaY * .012), { passive: true });
+let touchY = null;
+addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => {
+  const y = e.touches[0].clientY;
+  if (touchY != null) addVel((touchY - y) * .06);
+  touchY = y;
+}, { passive: true });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') addVel(4);
+  if (e.key === 'ArrowUp') addVel(-4);
+});
+
+// ---- Vòm thông 3D (WebGL, hạt sáng) ----
+const gl3d = (() => {
+  const cvs = $('gl');
+  const gl = cvs.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return null;
+
+  const LEN = 110;                                  // chiều dài đường hầm, lặp vô hạn
+  const small = Math.min(innerWidth, innerHeight) < 600;
+  const P = [], SC = [], CO = [], DA = [];
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const pick = a => a[Math.random() * a.length | 0];
+  const g = k => (Math.random() + Math.random() + Math.random() - 1.5) * k;   // gần phân bố chuẩn
+  // type: 0 lá thông, 1 bóng đèn, 2 quả châu, 3 lấp lánh
+  function add(x, y, z, type, size, col, hang = 0) {
+    P.push(x, y, z);
+    const w = .47 + .53 * Math.random();
+    SC.push(g(1) * 80 * w, g(1) * 52 * w, g(1) * 18 * w);
+    CO.push(...col);
+    DA.push(type, Math.random(), size, hang);
   }
-  requestAnimationFrame(fall);
+  const PINE = ['#1f5a40', '#2b7350', '#174634', '#3b8a5e', '#245f52'].map(hex);
+  const FROST = ['#dfeaf5', '#c9dcf0'].map(hex);
+  const LIGHT = ['#ffd38a', '#ffc45a', '#fff0d0', '#ff5a64', '#ffb0c8', '#9fd4ff'].map(hex);
+  const ORN = ['#e0283f', '#e8b84a', '#d6dde8', '#3d6bd6', '#b0378f'].map(hex);
+
+  // Cụm lá thông phủ thành vòm phía trên và hai bên, chừa giữa màn hình tối
+  const clusters = small ? 420 : 760;
+  for (let i = 0; i < clusters; i++) {
+    const th = -.35 + Math.random() * (Math.PI + .7);
+    const R = 7.2 + g(1.6);
+    const cx = R * Math.cos(th), cy = R * Math.sin(th) - 1.2, cz = -Math.random() * LEN;
+    for (let k = 0; k < 12; k++) {
+      const frost = Math.random() < .14;
+      add(cx + g(1.3), cy + g(1.1), cz + g(1.3), frost ? 3 : 0,
+          frost ? .32 : .2 + Math.random() * .16, frost ? pick(FROST) : pick(PINE));
+    }
+    if (Math.random() < .42) add(cx + g(.4), cy - .5 - Math.random() * .7, cz, 2, .38 + Math.random() * .2, pick(ORN), 1);
+  }
+  // Dây đèn thả xuống từ vòm
+  const strands = small ? 170 : 300;
+  for (let i = 0; i < strands; i++) {
+    const th = .12 * Math.PI + Math.random() * .76 * Math.PI;
+    const x = 6.6 * Math.cos(th), top = 6.6 * Math.sin(th) - 1.2, z = -Math.random() * LEN;
+    const len = (1 + Math.random() * 3.2) * Math.sin(th);
+    const col = Math.random() < .6 ? pick(LIGHT) : null;
+    for (let d = 0; d < len; d += .32) add(x + g(.05), top - d, z + g(.05), 1, .42, col || pick(LIGHT), d);
+  }
+  // Tuyết dưới nền
+  const ground = small ? 900 : 1600;
+  for (let i = 0; i < ground; i++) {
+    const sparkle = Math.random() < .12;
+    add(g(16), -5 + g(.3), -Math.random() * LEN, sparkle ? 3 : 0, sparkle ? .3 : .16, sparkle ? hex('#ffffff') : hex('#8fa6c8'));
+  }
+  const COUNT = P.length / 3;
+
+  const VS = `
+    precision highp float;
+    attribute vec3 aPos; attribute vec3 aScatter; attribute vec3 aColor; attribute vec4 aData;
+    uniform mat4 uProj, uView;
+    uniform float uTime, uCamZ, uLen, uDisp, uIntro, uScale, uAspect, uMaxSize;
+    uniform vec2 uMouse;
+    varying vec3 vColor; varying float vType, vSeed, vAlpha, vGlow, vDisp;
+    void main() {
+      float type = aData.x, seed = aData.y;
+      vec3 p = aPos;
+      p.z = mod(p.z + uCamZ, uLen) - uLen + 4.0;
+      p.x += sin(uTime * .9 + seed * 40.0) * .05 * (.4 + aData.w);       // đung đưa nhẹ
+      float s = uDisp * uDisp * (3.0 - 2.0 * uDisp);                      // smoothstep
+      p += aScatter * s;
+      vec4 mv = uView * vec4(p, 1.0);
+      vec4 clip = uProj * mv;
+      float depth = -mv.z;
+      vec2 ndc = clip.xy / max(clip.w, .001);
+      vec2 d = ndc - uMouse; d.x *= uAspect;
+      float dist = length(d);
+      float infl = (1.0 - smoothstep(0.0, .4, dist)) * (1.0 - s) * step(.2, depth);
+      vec2 dir = d / max(dist, .0001); dir.x /= uAspect;
+      clip.xy += dir * infl * .18 * clip.w;                               // đẩy ra khỏi con trỏ
+      gl_Position = clip;
+      float grow = smoothstep(seed * .7, seed * .7 + .3, uIntro);
+      float size = aData.z * grow * (1.0 + infl * .7);
+      size *= type < .5 ? 1.0 - .7 * s : 1.0 + 1.8 * s;
+      gl_PointSize = depth < .2 ? 0.0 : min(size * uScale / depth, uMaxSize);
+      float fog = (1.0 - smoothstep(uLen * .18, uLen * .5, depth)) * smoothstep(.2, 2.5, depth);
+      vAlpha = fog * (type < .5 ? 1.0 - s : 1.0);
+      vColor = aColor; vType = type; vSeed = seed; vGlow = infl; vDisp = s;
+    }`;
+  const FS = `
+    precision mediump float;
+    uniform highp float uTime;
+    varying vec3 vColor; varying float vType, vSeed, vAlpha, vGlow, vDisp;
+    void main() {
+      vec2 c = gl_PointCoord - .5;
+      float r = length(c) * 2.0;
+      if (r > 1.0 || vAlpha < .003) discard;
+      float tw = .65 + .35 * sin(uTime * (1.2 + vSeed * 3.0) + vSeed * 60.0);
+      vec3 col = vColor;
+      float a;
+      if (vType < .5) {                       // lá thông
+        a = 1.0 - r; a *= a * .75;
+      } else if (vType < 1.5) {               // bóng đèn
+        a = (exp(-r * r * 22.0) * 1.4 + exp(-r * r * 4.0) * .35) * tw;
+        col = mix(col, vec3(1.0), exp(-r * r * 40.0) * .6);
+      } else if (vType < 2.5) {               // quả châu bóng loáng
+        vec2 h = c + vec2(.08);
+        a = (1.0 - smoothstep(.45, .55, r)) * .9 + exp(-r * r * 5.0) * .25;
+        col = col * (.5 + .7 * (1.0 - r)) + exp(-dot(h, h) * 180.0) * 1.2;
+      } else {                                // lấp lánh hình sao
+        float arms = max(exp(-abs(c.x) * 60.0) * exp(-abs(c.y) * 6.0), exp(-abs(c.y) * 60.0) * exp(-abs(c.x) * 6.0));
+        a = (arms * .9 + exp(-r * r * 30.0)) * tw;
+      }
+      float bokeh = (1.0 - smoothstep(.75, 1.0, r)) * .35 + exp(-r * r * 10.0) * .5;
+      a = mix(a, bokeh, vDisp * step(.5, vType));
+      col *= 1.0 + vGlow * 2.2;
+      gl_FragColor = vec4(col, a * vAlpha);
+    }`;
+
+  function shader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  for (const [name, data, size] of [['aPos', P, 3], ['aScatter', SC, 3], ['aColor', CO, 3], ['aData', DA, 4]]) {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, name);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  }
+  const U = {};
+  for (const n of ['uProj', 'uView', 'uTime', 'uCamZ', 'uLen', 'uDisp', 'uIntro', 'uScale', 'uAspect', 'uMaxSize', 'uMouse'])
+    U[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1f(U.uLen, LEN);
+  gl.uniform1f(U.uMaxSize, Math.min(160, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]));
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);           // cộng sáng
+  gl.clearColor(.01, .015, .04, 1);
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr;
+    gl.viewport(0, 0, cvs.width, cvs.height);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  function perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+  }
+  function view(rx, ry) {                        // xoay quanh X rồi Y
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    return [cy, sx * sy, -cx * sy, 0, 0, cx, sx, 0, sy, -sx * cy, cx * cy, 0, 0, 0, 0, 1];
+  }
+
+  let camZ = 0, intro = 0;
+  cvs.classList.add('on');
+  return function draw(t, dt) {
+    intro = Math.min(1, intro + dt / 3.2);
+    const ie = 1 - Math.pow(1 - intro, 3);
+    camZ = (camZ + (1.5 * fx.auto * (reduceMotion ? .2 : 1) + fx.vel) * dt) % LEN;
+    if (camZ < 0) camZ += LEN;
+    const aspect = cvs.width / cvs.height;
+    const s = fx.disp * fx.disp * (3 - 2 * fx.disp);
+    const fov = (aspect < 1 ? 80 : 62) * Math.PI / 180 * (1 + s * .35);
+    const rx = Math.sin(t * .25) * .035 + (1 - ie) * .55 + fx.my * .04;   // "thở" + mở màn ngước lên
+    const ry = Math.sin(t * .17) * .05 - fx.mx * .06;
+    gl.uniformMatrix4fv(U.uProj, false, perspective(fov, aspect, .1, 200));
+    gl.uniformMatrix4fv(U.uView, false, view(rx, ry));
+    gl.uniform1f(U.uTime, t);
+    gl.uniform1f(U.uCamZ, camZ);
+    gl.uniform1f(U.uDisp, fx.disp);
+    gl.uniform1f(U.uIntro, ie);
+    gl.uniform1f(U.uScale, cvs.height / (2 * Math.tan(fov / 2)));
+    gl.uniform1f(U.uAspect, aspect);
+    gl.uniform2f(U.uMouse, fx.mx, fx.my);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, COUNT);
+  };
 })();
+
+// ---- Tuyết rơi phía trước (2D, có chiều sâu và độ nhoè) ----
+const cv = $('snow'), cx = cv.getContext('2d');
+const SOFT = [.75, .5, .25, 0].map(core => {                 // 4 mức nhoè vẽ sẵn
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  if (core) gr.addColorStop(core, 'rgba(240,246,255,.95)');
+  gr.addColorStop(1, 'rgba(230,240,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return c;
+});
+let flakes = [], W, H, snowAlpha = 0;
+function spawn(f, top) {
+  const z = Math.random();
+  Object.assign(f, {
+    z, x: Math.random() * W, y: top ? -60 - Math.random() * 270 : Math.random() * H, vx: 0,
+    r: 1.5 + z * z * 11, fall: 20 + z * 50 + Math.random() * 10,
+    amp: 14 + Math.random() * 30, freq: .5 + Math.random() * .9, ph: Math.random() * 7,
+    lvl: z > .88 ? 3 : z > .72 ? 2 : z < .12 ? 1 : 0
+  });
+  f.alpha = (.35 + .55 * z) * (f.lvl >= 2 ? .6 : 1);
+  return f;
+}
+function resizeSnow() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.round(Math.max(40, Math.min(110, W * H / 14000)));
+  flakes = Array.from({ length: n }, () => spawn({}, false));
+}
+addEventListener('resize', resizeSnow);
+resizeSnow();
+
+// ---- Vòng lặp chung ----
+let last = performance.now();
+(function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+  const want = burst.hover || now < burst.until ? 1 : 0;
+  fx.disp += (want - fx.disp) * Math.min(1, dt * (want ? 2.5 : 3));
+  fx.auto += ((want ? 0 : 1) - fx.auto) * Math.min(1, dt * 3);
+  fx.vel *= Math.exp(-dt * 2.2);
+  fx.mx += (fx.tmx - fx.mx) * Math.min(1, dt * 6);
+  fx.my += (fx.tmy - fx.my) * Math.min(1, dt * 6);
+  if (play.out) play.out.gain.value = 1 - .6 * fx.disp;        // nhạc nhỏ lại khi tan
+
+  if (gl3d) gl3d(t, dt);
+
+  snowAlpha = Math.min(1, snowAlpha + dt * 1.2);
+  cx.clearRect(0, 0, W, H);
+  cx.globalAlpha = 1;
+  const px = fx.mx * .5, py = -fx.my * .5;                    // lệch -0.5..0.5 theo con trỏ
+  for (const f of flakes) {
+    f.ph += f.freq * dt;
+    f.vx += (f.x - W / 2) / W * 2 * 260 * (.3 + f.z) * fx.disp * dt;   // gió thổi ra ngoài khi tan
+    f.vx *= Math.exp(-dt * 1.5);
+    f.x += f.vx * dt;
+    f.y += f.fall * (1 + .6 * fx.disp) * dt;
+    const x = f.x + Math.sin(f.ph) * f.amp - px * 60 * (.2 + f.z);
+    const y = f.y - py * 34 * (.2 + f.z);
+    if (f.y > H + 40 || x < -80 || x > W + 80) { spawn(f, true); continue; }
+    cx.globalAlpha = f.alpha * snowAlpha;
+    const d = f.r * (f.lvl ? 2.4 : 2);
+    cx.drawImage(SOFT[f.lvl], x - d / 2, y - d / 2, d, d);
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
 </script>
 </body>
 </html>
