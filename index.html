@@ -144,7 +144,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Dữ liệu thiệp nằm sau dấu # trong link, nên không bị gửi lên máy chủ
 function readLink() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const to = p.get('to') || '', from = p.get('from') || '';
+  const to = p.get('to') || '', from = p.get('from') || 'Tú';   // người gửi mặc định
   $('coverTo').textContent = to ? `Gửi ${to}` : '';
   $('to').textContent = to ? `Gửi ${to} thân mến,` : 'Gửi bạn thân mến,';
   $('wish').textContent = p.get('wish') || DEFAULT_WISH;
