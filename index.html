@@ -73,14 +73,12 @@
   .from { font: 700 1.6rem 'Dancing Script', cursive; color: #1f7a3d; overflow-wrap: anywhere; }
   .holly { font-size: 1.4rem; letter-spacing: .3em; }
   .ps { margin-top: 12px; font-size: .85rem; opacity: .75; }
-  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-
-  details { margin-top: 18px; text-align: left; background: rgba(4, 20, 10, .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 16px; padding: 12px 16px; }
-  summary { cursor: pointer; font-weight: 700; text-align: center; }
-  label { display: block; margin-top: 10px; font-size: .9rem; }
-  input, textarea { width: 100%; margin-top: 4px; padding: 10px; border: 0; border-radius: 10px; font: 1rem Nunito, system-ui, sans-serif; }
-  details button { width: 100%; margin-top: 14px; }
-  #status { margin-top: 8px; font-size: .85rem; text-align: center; overflow-wrap: anywhere; }
+  /* Nút "Gói lại" dạng icon ở góc trên bên trái */
+  .corner {
+    position: fixed; top: 16px; left: 16px; z-index: 3;
+    width: 48px; height: 48px; padding: 0; font-size: 1.5rem; line-height: 1;
+    display: grid; place-items: center;
+  }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 </style>
@@ -109,18 +107,7 @@
       <p class="from" id="from"></p>
       <p class="ps">Tái bút: Ông già Noel nhờ chuyển giúp lá thư này 🎅</p>
     </div>
-    <div class="row">
-      <button id="replay" class="ghost">🎁 Gói lại</button>
-      <button id="music" class="ghost">🔔 Tắt nhạc</button>
-    </div>
-    <details>
-      <summary>✏️ Tạo thiệp gửi người khác</summary>
-      <label>Người nhận <input id="inTo" maxlength="40" placeholder="Ví dụ: Lan"></label>
-      <label>Người gửi <input id="inFrom" maxlength="40" placeholder="Tên của bạn"></label>
-      <label>Lời chúc (để trống sẽ dùng lời mặc định) <textarea id="inWish" rows="3" maxlength="300"></textarea></label>
-      <button id="share">Sao chép link thiệp</button>
-      <p id="status" aria-live="polite"></p>
-    </details>
+    <button id="replay" class="ghost corner" aria-label="Gói lại hộp quà" title="Gói lại">🎁</button>
   </section>
 </main>
 
@@ -175,29 +162,7 @@ const bgm = $('bgm');
 bgm.volume = .8;
 function play() {
   bgm.play().catch(() => {});
-  $('music').textContent = '🔔 Tắt nhạc';
 }
-function stop() {
-  bgm.pause();
-  $('music').textContent = '🔕 Bật nhạc';
-}
-$('music').onclick = () => bgm.paused ? play() : stop();
-
-// ---- Tạo link thiệp mới ----
-$('share').onclick = async () => {
-  const p = new URLSearchParams();
-  for (const [key, id] of [['to', 'inTo'], ['from', 'inFrom'], ['wish', 'inWish']]) {
-    const v = $(id).value.trim();
-    if (v) p.set(key, v);
-  }
-  const url = location.href.split('#')[0] + (p.size ? '#' + p : '');
-  try {
-    await navigator.clipboard.writeText(url);
-    $('status').textContent = '✅ Đã sao chép! Dán vào Zalo/Messenger để gửi.';
-  } catch {
-    $('status').textContent = url;
-  }
-};
 
 // ---- Trạng thái chung: con trỏ, cuộn, hiệu ứng tan ----
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
