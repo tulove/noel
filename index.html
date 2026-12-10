@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thiệp Giáng Sinh 🎄</title>
-<meta property="og:title" content="Bạn có một tấm thiệp Giáng Sinh 🎄">
-<meta property="og:description" content="Mở ra xem nhé!">
+<title>Chuyện Đêm Giáng Sinh 🎄</title>
+<meta property="og:title" content="Bạn có một câu chuyện Giáng Sinh 🎄">
+<meta property="og:description" content="Mở ra xem ông già Noel mang gì đến cho bạn nhé!">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -27,23 +27,86 @@
     background: #c8102e; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.35);
   }
   button:hover { filter: brightness(1.12); }
+  button:disabled { opacity: .35; cursor: default; filter: none; }
   button.ghost { background: rgba(255,255,255,.14); }
 
   .gift { font-size: 7rem; background: none; box-shadow: none; padding: 0; animation: shake 1.8s infinite; }
   @keyframes shake { 0%,60%,100% { transform: rotate(0) } 65%,75% { transform: rotate(-9deg) } 70%,80% { transform: rotate(9deg) } }
-
-  .card {
-    background: rgba(255,255,255,.07); border: 2px solid rgba(255,215,106,.55);
-    border-radius: 24px; padding: 24px 20px; animation: pop .7s ease-out;
-  }
-  @keyframes pop { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: scale(1) } }
   .to { font-size: 1.15rem; font-weight: 700; margin-top: 8px; overflow-wrap: anywhere; }
+
+  /* ---- Sân khấu câu chuyện ---- */
+  .stage {
+    position: relative; height: 270px; border-radius: 22px; overflow: hidden;
+    background: linear-gradient(#0d1d3d, #1b3566);
+    border: 2px solid rgba(255,215,106,.45);
+    animation: fade .8s ease-out;
+  }
+  @keyframes fade { from { opacity: 0; transform: scale(.96) } to { opacity: 1; transform: none } }
+  .stage > * { position: absolute; }
+  .moon { width: 70px; height: 70px; border-radius: 50%; background: #fff6d5; box-shadow: 0 0 40px 10px rgba(255,240,190,.45); top: 22px; right: 30px; }
+  .moon.big { width: 150px; height: 150px; top: 40px; left: 50%; margin-left: -75px; right: auto; }
+  .ground { left: 0; right: 0; bottom: 0; height: 46px; background: #eef4ff; border-radius: 50% 50% 0 0 / 30px 30px 0 0; }
+  .town { left: 0; bottom: 30px; width: 100%; }
+  .win { animation: glow 2.4s infinite alternate; }
+  .win:nth-of-type(3n) { animation-delay: 1.1s; }
+  @keyframes glow { from { opacity: .55 } to { opacity: 1 } }
+  .star { width: 3px; height: 3px; background: #fff; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+  @keyframes twinkle { from { opacity: .2 } to { opacity: 1 } }
+
+  .scroll {
+    left: 50%; top: 22px; width: 210px; margin-left: -105px; padding: 14px 16px;
+    background: #fbf0d2; color: #5a3a12; border-radius: 6px; text-align: left; font-size: .9rem; line-height: 1.7;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4); transform: rotate(-3deg);
+  }
+  .scroll b { display: block; text-align: center; font: 700 1.25rem 'Dancing Script', cursive; color: #a3122a; }
+  .scroll .me { font-weight: 700; color: #a3122a; overflow-wrap: anywhere; }
+  .stamp {
+    right: 26px; bottom: 26px; padding: 6px 12px; border: 3px solid #c8102e; color: #ff5a6e; border-radius: 8px;
+    font-weight: 700; transform: rotate(-14deg) scale(0); animation: stamp .4s 1.6s forwards;
+  }
+  @keyframes stamp { to { transform: rotate(-14deg) scale(1) } }
+  .santa-desk { left: 14px; bottom: 10px; font-size: 3.4rem; }
+
+  .sleigh { top: 95px; font-size: 2.6rem; white-space: nowrap; animation: fly 5s linear infinite; }
+  @keyframes fly { from { left: -90%; transform: translateY(20px) } 50% { transform: translateY(-20px) } to { left: 110%; transform: translateY(10px) } }
+  .sleigh span { position: absolute; left: 4px; top: -26px; font-size: 2.2rem; }
+  .trail { top: 150px; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(255,215,106,.6), transparent); }
+
+  .house { left: 50%; bottom: 30px; width: 210px; margin-left: -105px; }
+  .santa-pop { left: 50%; margin-left: 30px; bottom: 170px; font-size: 2.4rem; animation: pop-up 2.6s ease-in-out infinite; }
+  @keyframes pop-up { 0%,100% { transform: translateY(26px); opacity: 0 } 30%,70% { transform: translateY(0); opacity: 1 } }
+  .nameplate { left: 50%; bottom: 52px; transform: translateX(-50%); background: #7a4a21; padding: 2px 10px; border-radius: 6px; font-size: .8rem; font-weight: 700; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .room { inset: 0; background: linear-gradient(#3a1f1a, #2a1512); }
+  .room-floor { left: 0; right: 0; bottom: 0; height: 60px; background: #5b3624; }
+  .tree { left: 50%; bottom: 30px; font-size: 7rem; transform: translateX(-70%); line-height: 1; }
+  .drop { left: 50%; bottom: 32px; font-size: 2.8rem; animation: drop .9s .3s both cubic-bezier(.5,0,.6,1.4); }
+  @keyframes drop { from { transform: translateY(-200px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .letter { left: 50%; margin-left: 46px; bottom: 36px; font-size: 2.4rem; animation: bob 1.4s 1.2s infinite alternate both; }
+  @keyframes bob { from { transform: translateY(0) rotate(-8deg) } to { transform: translateY(-10px) rotate(8deg) } }
+
+  .story-text {
+    min-height: 120px; margin: 18px 4px 0; font-size: 1.08rem; line-height: 1.7; text-align: left;
+    overflow-wrap: anywhere; cursor: pointer;
+  }
+  .story-text::after { content: '▍'; animation: twinkle .6s infinite alternate; color: #ffd76a; }
+  .story-text.done::after { content: ''; }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); }
+  .dots i.on { background: #ffd76a; }
+
+  /* ---- Lá thư cuối ---- */
+  .card {
+    background: #fbf0d2; color: #4a2f10; border-radius: 18px; padding: 24px 20px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.5); animation: unfold .9s ease-out; transform-origin: top;
+  }
+  @keyframes unfold { from { opacity: 0; transform: perspective(600px) rotateX(-80deg) } to { opacity: 1; transform: none } }
+  .card h1 { color: #a3122a; text-shadow: none; }
+  .card .to { color: #4a2f10; }
   .wish { line-height: 1.7; margin: 14px 0; white-space: pre-line; overflow-wrap: anywhere; }
-  .from { font: 700 1.6rem 'Dancing Script', cursive; color: #ffd76a; overflow-wrap: anywhere; }
-  svg { width: 200px; max-width: 70%; margin: 8px 0; }
-  .light { animation: blink 1.2s infinite alternate; }
-  .light:nth-of-type(odd) { animation-delay: .6s; }
-  @keyframes blink { from { opacity: .25 } to { opacity: 1 } }
+  .from { font: 700 1.6rem 'Dancing Script', cursive; color: #a3122a; overflow-wrap: anywhere; }
+  .ps { margin-top: 12px; font-size: .85rem; opacity: .75; }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 
   details { margin-top: 18px; text-align: left; background: rgba(255,255,255,.07); border-radius: 16px; padding: 12px 16px; }
@@ -53,7 +116,7 @@
   details button { width: 100%; margin-top: 14px; }
   #status { margin-top: 8px; font-size: .85rem; text-align: center; overflow-wrap: anywhere; }
 
-  @media (prefers-reduced-motion: reduce) { .gift, .light, .card { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 </style>
 </head>
 <body>
@@ -63,38 +126,35 @@
     <h1>Bạn có quà!</h1>
     <p class="to" id="coverTo"></p>
     <button class="gift" id="open" aria-label="Mở thiệp">🎁</button>
-    <p>Chạm vào hộp quà để mở thiệp</p>
+    <p>Chạm vào hộp quà để bắt đầu câu chuyện</p>
   </section>
 
-  <section id="inside" hidden>
+  <section id="story" hidden>
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <p class="story-text" id="text" aria-live="polite"></p>
+    <div class="nav">
+      <button class="ghost" id="back" aria-label="Cảnh trước">‹</button>
+      <div class="dots" id="dots"></div>
+      <button id="next">Tiếp ›</button>
+    </div>
+  </section>
+
+  <section id="final" hidden>
     <div class="card">
       <h1>Merry Christmas!</h1>
       <p class="to" id="to"></p>
-      <svg viewBox="0 0 200 230" role="img" aria-label="Cây thông Noel">
-        <rect x="87" y="190" width="26" height="30" rx="3" fill="#7a4a21"/>
-        <path d="M100 85 L180 195 H20Z" fill="#146b3a"/>
-        <path d="M100 55 L165 148 H35Z" fill="#1a8048"/>
-        <path d="M100 28 L148 100 H52Z" fill="#219957"/>
-        <path d="M100 4 l6 17 h18 l-14 11 5 17 -15-10 -15 10 5-17 -14-11 h18z" fill="#ffd76a"/>
-        <circle class="light" cx="85" cy="75" r="6" fill="#ff4d4d"/>
-        <circle class="light" cx="118" cy="90" r="6" fill="#4dc3ff"/>
-        <circle class="light" cx="73" cy="130" r="6" fill="#ffd76a"/>
-        <circle class="light" cx="108" cy="122" r="6" fill="#ff7ad9"/>
-        <circle class="light" cx="135" cy="138" r="6" fill="#ff4d4d"/>
-        <circle class="light" cx="55" cy="178" r="6" fill="#4dc3ff"/>
-        <circle class="light" cx="95" cy="165" r="6" fill="#ff4d4d"/>
-        <circle class="light" cx="145" cy="180" r="6" fill="#ffd76a"/>
-      </svg>
       <p class="wish" id="wish"></p>
       <p class="from" id="from"></p>
+      <p class="ps">Tái bút: Ông già Noel nhờ chuyển giúp lá thư này 🎅</p>
     </div>
     <div class="row">
+      <button id="replay" class="ghost">↺ Xem lại chuyện</button>
       <button id="music" class="ghost">🔔 Tắt nhạc</button>
     </div>
     <details>
       <summary>✏️ Tạo thiệp gửi người khác</summary>
-      <label>Người nhận <input id="inTo" maxlength="60" placeholder="Ví dụ: Lan"></label>
-      <label>Người gửi <input id="inFrom" maxlength="60" placeholder="Tên của bạn"></label>
+      <label>Người nhận <input id="inTo" maxlength="40" placeholder="Ví dụ: Lan"></label>
+      <label>Người gửi <input id="inFrom" maxlength="40" placeholder="Tên của bạn"></label>
       <label>Lời chúc (để trống sẽ dùng lời mặc định) <textarea id="inWish" rows="3" maxlength="300"></textarea></label>
       <button id="share">Sao chép link thiệp</button>
       <p id="status" aria-live="polite"></p>
@@ -104,21 +164,110 @@
 
 <script>
 const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const DEFAULT_WISH = 'Chúc bạn một mùa Giáng Sinh an lành, ấm áp bên những người thân yêu.\nNăm mới nhiều sức khỏe, niềm vui và may mắn! ✨';
 
 // Dữ liệu thiệp nằm sau dấu # trong link, nên không bị gửi lên máy chủ
-function render() {
+let to, from, wish;
+function readLink() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const to = p.get('to'), from = p.get('from');
-  $('to').textContent = to ? `Gửi ${to} thân mến,` : 'Gửi bạn thân mến,';
+  to = p.get('to') || '';
+  from = p.get('from') || '';
+  wish = p.get('wish') || DEFAULT_WISH;
   $('coverTo').textContent = to ? `Gửi ${to}` : '';
-  $('wish').textContent = p.get('wish') || DEFAULT_WISH;
+  $('to').textContent = to ? `Gửi ${to} thân mến,` : 'Gửi bạn thân mến,';
+  $('wish').textContent = wish;
   $('from').textContent = from ? `— ${from} —` : '';
 }
-addEventListener('hashchange', render);
-render();
+addEventListener('hashchange', readLink);
+readLink();
+const name = () => to || 'bạn';
 
-// Nhạc Jingle Bells (phạm vi công cộng), tạo bằng Web Audio
+// ---- Các cảnh của câu chuyện ----
+const stars = Array.from({ length: 18 }, (_, i) =>
+  `<i class="star" style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 5) * .4}s"></i>`).join('');
+const TOWN = `<svg class="town" viewBox="0 0 400 120" preserveAspectRatio="none">
+  <path d="M0 120V70l30-25 30 25v50zM70 120V55l40-35 40 35v65zM160 120V80l25-20 25 20v40zM220 120V60l35-30 35 30v60zM300 120V75l30-25 30 25v45zM360 120V85l20-15 20 15v35z" fill="#14213f"/>
+  <g fill="#ffd76a"><rect class="win" x="22" y="80" width="14" height="14"/><rect class="win" x="90" y="65" width="14" height="14"/><rect class="win" x="116" y="65" width="14" height="14"/>
+  <rect class="win" x="178" y="90" width="12" height="12"/><rect class="win" x="240" y="72" width="14" height="14"/><rect class="win" x="322" y="88" width="14" height="14"/><rect class="win" x="372" y="96" width="12" height="12"/></g></svg>`;
+
+const SCENES = [
+  {
+    stage: () => `${stars}<div class="moon"></div>${TOWN}<div class="ground"></div>`,
+    text: () => 'Ngày xửa ngày xưa, vào một đêm Giáng Sinh, tuyết trắng phủ kín cả thị trấn nhỏ. Nhà nào cũng thắp đèn vàng ấm áp, chờ một vị khách đặc biệt…'
+  },
+  {
+    stage: () => `<div class="scroll"><b>Danh sách bé ngoan</b>✔ Cún con nhà bên<br>✔ Bé Na lớp mầm<br>✔ <span class="me">${esc(name())}</span><br>✔ …</div>
+      <div class="santa-desk">🎅</div><div class="stamp">NGOAN NHẤT ⭐</div>`,
+    text: () => `Ở Bắc Cực xa xôi, ông già Noel dò lại danh sách những người ngoan nhất năm nay. Ông dừng lại ở một cái tên, mỉm cười rồi đóng dấu thật to: ${name()}!`
+  },
+  {
+    stage: () => `${stars}<div class="moon big"></div><div class="trail"></div><div class="sleigh"><span>🎅</span>🛷🦌🦌</div>`,
+    text: () => 'Đúng nửa đêm, ông thắng tuần lộc, chất đầy quà lên xe trượt tuyết rồi bay vút qua mặt trăng. Chuông leng keng vang khắp bầu trời đầy sao.'
+  },
+  {
+    stage: () => `${stars}<div class="moon"></div>
+      <svg class="house" viewBox="0 0 210 170"><rect x="140" y="20" width="24" height="50" fill="#7a2e22"/><rect x="136" y="14" width="32" height="10" fill="#eef4ff"/>
+      <path d="M10 80 105 10 200 80z" fill="#a3122a"/><path d="M6 82 105 8 204 82" stroke="#eef4ff" stroke-width="8" fill="none"/>
+      <rect x="30" y="80" width="150" height="90" fill="#e7c9a0"/><rect class="win" x="48" y="100" width="40" height="36" fill="#ffd76a"/>
+      <rect x="120" y="110" width="36" height="60" rx="4" fill="#5b3624"/><circle cx="148" cy="142" r="3" fill="#ffd76a"/></svg>
+      <div class="santa-pop">🎅</div><div class="ground"></div><div class="nameplate">Nhà của ${esc(name())}</div>`,
+    text: () => `Rồi xe trượt tuyết đáp nhẹ lên một mái nhà quen thuộc, nơi ô cửa sổ nhỏ vẫn còn sáng đèn. Đó chính là nhà của ${name()}.`
+  },
+  {
+    stage: () => `<div class="room"></div><div class="room-floor"></div><div class="tree">🎄</div><div class="drop">🎁</div><div class="letter">✉️</div>`,
+    text: () => `Ông đặt một hộp quà dưới gốc thông, kèm theo một lá thư nhỏ. Ngoài phong bì ghi: “Gửi ${name()}${from ? `, từ ${from}` : ''}”. Mở ra xem nhé…`,
+    next: 'Mở thư ✉️'
+  }
+];
+
+let scene = 0, typing;
+$('dots').innerHTML = SCENES.map(() => '<i></i>').join('');
+
+function show(i) {
+  scene = i;
+  const s = SCENES[i];
+  $('stage').innerHTML = s.stage();
+  $('stage').style.animation = 'none'; $('stage').offsetHeight; $('stage').style.animation = '';
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  $('back').disabled = i === 0;
+  $('next').textContent = s.next || 'Tiếp ›';
+  type(s.text());
+}
+function type(str) {
+  clearInterval(typing);
+  const el = $('text'), chars = [...str];
+  let n = 0;
+  el.classList.remove('done');
+  el.textContent = '';
+  typing = setInterval(() => {
+    el.textContent = chars.slice(0, ++n).join('');
+    if (n >= chars.length) finishType();
+  }, 38);
+  el.onclick = finishType;
+  function finishType() { clearInterval(typing); el.textContent = str; el.classList.add('done'); }
+}
+
+$('open').onclick = () => {
+  $('cover').hidden = true;
+  $('story').hidden = false;
+  show(0);
+  play();
+};
+$('back').onclick = () => scene > 0 && show(scene - 1);
+$('next').onclick = () => {
+  if (scene < SCENES.length - 1) return show(scene + 1);
+  clearInterval(typing);
+  $('story').hidden = true;
+  $('final').hidden = false;
+};
+$('replay').onclick = () => {
+  $('final').hidden = true;
+  $('story').hidden = false;
+  show(0);
+};
+
+// ---- Nhạc Jingle Bells (phạm vi công cộng), tạo bằng Web Audio ----
 const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
 const SONG = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'
   .split(' ').map(s => [N[s[0]], +s.slice(1)]);
@@ -133,7 +282,7 @@ function play() {
   for (const [freq, beats] of SONG) {
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(.18, t);
+    g.gain.setValueAtTime(.15, t);
     g.gain.exponentialRampToValueAtTime(.001, t + beats * .28);
     o.connect(g).connect(out);
     o.start(t); o.stop(t + beats * .28);
@@ -150,14 +299,9 @@ function stop() {
   playing = false;
   $('music').textContent = '🔕 Bật nhạc';
 }
-
-$('open').onclick = () => {
-  $('cover').hidden = true;
-  $('inside').hidden = false;
-  play();
-};
 $('music').onclick = () => playing ? stop() : play();
 
+// ---- Tạo link thiệp mới ----
 $('share').onclick = async () => {
   const p = new URLSearchParams();
   for (const [key, id] of [['to', 'inTo'], ['from', 'inFrom'], ['wish', 'inWish']]) {
@@ -173,7 +317,7 @@ $('share').onclick = async () => {
   }
 };
 
-// Tuyết rơi
+// ---- Tuyết rơi ----
 const cv = $('snow'), cx = cv.getContext('2d');
 let flakes = [];
 function resize() {
