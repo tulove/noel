@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiệp Giáng Sinh 🎄</title>
+<meta property="og:title" content="Bạn có một tấm thiệp Giáng Sinh 🎄">
+<meta property="og:description" content="Mở ra xem nhé!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; place-items: center; padding: 20px 16px;
+    font-family: Nunito, system-ui, sans-serif; color: #fff;
+    background: radial-gradient(circle at 50% 0%, #1d3b6e, #0b1730 60%, #050b18);
+    overflow-x: hidden;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  [hidden] { display: none !important; }
+  main { position: relative; z-index: 1; width: 100%; max-width: 440px; text-align: center; }
+  h1 { font: 700 clamp(2.4rem, 12vw, 3.4rem)/1.2 'Dancing Script', cursive; color: #ffd76a; text-shadow: 0 0 18px rgba(255,200,80,.5); }
+  button {
+    font: 700 1rem Nunito, system-ui, sans-serif; cursor: pointer;
+    border: 0; border-radius: 999px; padding: 12px 24px;
+    background: #c8102e; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  button:hover { filter: brightness(1.12); }
+  button.ghost { background: rgba(255,255,255,.14); }
+
+  .gift { font-size: 7rem; background: none; box-shadow: none; padding: 0; animation: shake 1.8s infinite; }
+  @keyframes shake { 0%,60%,100% { transform: rotate(0) } 65%,75% { transform: rotate(-9deg) } 70%,80% { transform: rotate(9deg) } }
+
+  .card {
+    background: rgba(255,255,255,.07); border: 2px solid rgba(255,215,106,.55);
+    border-radius: 24px; padding: 24px 20px; animation: pop .7s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: scale(1) } }
+  .to { font-size: 1.15rem; font-weight: 700; margin-top: 8px; overflow-wrap: anywhere; }
+  .wish { line-height: 1.7; margin: 14px 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .from { font: 700 1.6rem 'Dancing Script', cursive; color: #ffd76a; overflow-wrap: anywhere; }
+  svg { width: 200px; max-width: 70%; margin: 8px 0; }
+  .light { animation: blink 1.2s infinite alternate; }
+  .light:nth-of-type(odd) { animation-delay: .6s; }
+  @keyframes blink { from { opacity: .25 } to { opacity: 1 } }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+
+  details { margin-top: 18px; text-align: left; background: rgba(255,255,255,.07); border-radius: 16px; padding: 12px 16px; }
+  summary { cursor: pointer; font-weight: 700; text-align: center; }
+  label { display: block; margin-top: 10px; font-size: .9rem; }
+  input, textarea { width: 100%; margin-top: 4px; padding: 10px; border: 0; border-radius: 10px; font: 1rem Nunito, system-ui, sans-serif; }
+  details button { width: 100%; margin-top: 14px; }
+  #status { margin-top: 8px; font-size: .85rem; text-align: center; overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) { .gift, .light, .card { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <section id="cover">
+    <h1>Bạn có quà!</h1>
+    <p class="to" id="coverTo"></p>
+    <button class="gift" id="open" aria-label="Mở thiệp">🎁</button>
+    <p>Chạm vào hộp quà để mở thiệp</p>
+  </section>
+
+  <section id="inside" hidden>
+    <div class="card">
+      <h1>Merry Christmas!</h1>
+      <p class="to" id="to"></p>
+      <svg viewBox="0 0 200 230" role="img" aria-label="Cây thông Noel">
+        <rect x="87" y="190" width="26" height="30" rx="3" fill="#7a4a21"/>
+        <path d="M100 85 L180 195 H20Z" fill="#146b3a"/>
+        <path d="M100 55 L165 148 H35Z" fill="#1a8048"/>
+        <path d="M100 28 L148 100 H52Z" fill="#219957"/>
+        <path d="M100 4 l6 17 h18 l-14 11 5 17 -15-10 -15 10 5-17 -14-11 h18z" fill="#ffd76a"/>
+        <circle class="light" cx="85" cy="75" r="6" fill="#ff4d4d"/>
+        <circle class="light" cx="118" cy="90" r="6" fill="#4dc3ff"/>
+        <circle class="light" cx="73" cy="130" r="6" fill="#ffd76a"/>
+        <circle class="light" cx="108" cy="122" r="6" fill="#ff7ad9"/>
+        <circle class="light" cx="135" cy="138" r="6" fill="#ff4d4d"/>
+        <circle class="light" cx="55" cy="178" r="6" fill="#4dc3ff"/>
+        <circle class="light" cx="95" cy="165" r="6" fill="#ff4d4d"/>
+        <circle class="light" cx="145" cy="180" r="6" fill="#ffd76a"/>
+      </svg>
+      <p class="wish" id="wish"></p>
+      <p class="from" id="from"></p>
+    </div>
+    <div class="row">
+      <button id="music" class="ghost">🔔 Tắt nhạc</button>
+    </div>
+    <details>
+      <summary>✏️ Tạo thiệp gửi người khác</summary>
+      <label>Người nhận <input id="inTo" maxlength="60" placeholder="Ví dụ: Lan"></label>
+      <label>Người gửi <input id="inFrom" maxlength="60" placeholder="Tên của bạn"></label>
+      <label>Lời chúc (để trống sẽ dùng lời mặc định) <textarea id="inWish" rows="3" maxlength="300"></textarea></label>
+      <button id="share">Sao chép link thiệp</button>
+      <p id="status" aria-live="polite"></p>
+    </details>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT_WISH = 'Chúc bạn một mùa Giáng Sinh an lành, ấm áp bên những người thân yêu.\nNăm mới nhiều sức khỏe, niềm vui và may mắn! ✨';
+
+// Dữ liệu thiệp nằm sau dấu # trong link, nên không bị gửi lên máy chủ
+function render() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const to = p.get('to'), from = p.get('from');
+  $('to').textContent = to ? `Gửi ${to} thân mến,` : 'Gửi bạn thân mến,';
+  $('coverTo').textContent = to ? `Gửi ${to}` : '';
+  $('wish').textContent = p.get('wish') || DEFAULT_WISH;
+  $('from').textContent = from ? `— ${from} —` : '';
+}
+addEventListener('hashchange', render);
+render();
+
+// Nhạc Jingle Bells (phạm vi công cộng), tạo bằng Web Audio
+const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+const SONG = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'
+  .split(' ').map(s => [N[s[0]], +s.slice(1)]);
+let audio, timer, playing = false;
+
+function play() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const out = audio.createGain();
+  out.connect(audio.destination);
+  let t = audio.currentTime + .1;
+  for (const [freq, beats] of SONG) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.18, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + beats * .28);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + beats * .28);
+    t += beats * .28;
+  }
+  play.out = out;
+  timer = setTimeout(play, (t - audio.currentTime + 1) * 1000);
+  playing = true;
+  $('music').textContent = '🔔 Tắt nhạc';
+}
+function stop() {
+  clearTimeout(timer);
+  play.out?.disconnect();
+  playing = false;
+  $('music').textContent = '🔕 Bật nhạc';
+}
+
+$('open').onclick = () => {
+  $('cover').hidden = true;
+  $('inside').hidden = false;
+  play();
+};
+$('music').onclick = () => playing ? stop() : play();
+
+$('share').onclick = async () => {
+  const p = new URLSearchParams();
+  for (const [key, id] of [['to', 'inTo'], ['from', 'inFrom'], ['wish', 'inWish']]) {
+    const v = $(id).value.trim();
+    if (v) p.set(key, v);
+  }
+  const url = location.href.split('#')[0] + (p.size ? '#' + p : '');
+  try {
+    await navigator.clipboard.writeText(url);
+    $('status').textContent = '✅ Đã sao chép! Dán vào Zalo/Messenger để gửi.';
+  } catch {
+    $('status').textContent = url;
+  }
+};
+
+// Tuyết rơi
+const cv = $('snow'), cx = cv.getContext('2d');
+let flakes = [];
+function resize() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  flakes = Array.from({ length: Math.min(160, innerWidth / 7) }, () => ({
+    x: Math.random() * cv.width, y: Math.random() * cv.height,
+    r: Math.random() * 2.5 + 1, v: Math.random() * .8 + .4
+  }));
+}
+addEventListener('resize', resize);
+resize();
+(function fall() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = 'rgba(255,255,255,.8)';
+  for (const f of flakes) {
+    f.y += f.v; f.x += Math.sin(f.y / 40) * .4;
+    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill();
+  }
+  requestAnimationFrame(fall);
+})();
+</script>
+</body>
+</html>
