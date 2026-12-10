@@ -20,8 +20,24 @@
   canvas, .vignette { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #gl { z-index: 0; opacity: 0; transition: opacity 1.5s ease; }
   #gl.on { opacity: 1; }
+  /* Ánh sáng toả (bloom): bản thu nhỏ của cảnh 3D, làm nhoè và cộng sáng lên trên */
+  #glow { z-index: 0; filter: blur(16px) saturate(1.4); mix-blend-mode: screen; opacity: 0; transition: opacity 1.5s ease; }
+  #glow.on { opacity: .95; }
+  /* Tia sáng chiếu xuống từ trên vòm */
+  .rays {
+    position: fixed; z-index: 0; pointer-events: none; left: 50%; top: -20vmax; width: 200vmax; height: 200vmax;
+    transform: translateX(-50%); transform-origin: 50% 0%; mix-blend-mode: screen; opacity: .55;
+    background: conic-gradient(from 150deg at 50% 0%, transparent 0deg, rgba(255,214,150,.10) 8deg, transparent 15deg,
+      transparent 24deg, rgba(255,190,210,.08) 29deg, transparent 36deg, rgba(255,230,180,.12) 44deg, transparent 52deg,
+      transparent 58deg, rgba(190,210,255,.08) 63deg, transparent 70deg);
+    -webkit-mask: radial-gradient(circle at 50% 0%, #000 10%, transparent 48%);
+    mask: radial-gradient(circle at 50% 0%, #000 10%, transparent 48%);
+    animation: sway 14s ease-in-out infinite alternate;
+  }
+  @keyframes sway { from { transform: translateX(-50%) rotate(-6deg) } to { transform: translateX(-50%) rotate(6deg) } }
   .vignette { z-index: 0; background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(0,0,0,.7)); }
   #snow { z-index: 2; }
+  #cover { padding: 40px 0; background: radial-gradient(closest-side, rgba(2,4,12,.78), rgba(2,4,12,.4) 70%, transparent); }
   #cover p, #cover .to { text-shadow: 0 2px 10px #000, 0 0 2px #000; }
   [hidden] { display: none !important; }
   main { position: relative; z-index: 1; width: 100%; max-width: 440px; text-align: center; }
@@ -33,7 +49,7 @@
   }
   button:hover { filter: brightness(1.12); }
   button:disabled { opacity: .35; cursor: default; filter: none; }
-  button.ghost { background: rgba(255,255,255,.14); }
+  button.ghost { background: rgba(6,10,24,.72); border: 1px solid rgba(255,255,255,.18); }
 
   .gift { font-size: 7rem; background: none; box-shadow: none; padding: 0; animation: shake 1.8s infinite; }
   @keyframes shake { 0%,60%,100% { transform: rotate(0) } 65%,75% { transform: rotate(-9deg) } 70%,80% { transform: rotate(9deg) } }
@@ -128,7 +144,10 @@
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="glow" aria-hidden="true"></canvas>
+<div class="rays" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
+<audio id="bgm" src="Jingle%20Bell%20Rock.mp3" loop preload="auto"></audio>
 <canvas id="snow" aria-hidden="true"></canvas>
 <main>
   <section id="cover">
@@ -242,6 +261,7 @@ function show(i) {
   $('back').disabled = i === 0;
   $('next').textContent = s.next || 'Tiếp ›';
   type(s.text());
+  setMode(i);
 }
 function type(str) {
   clearInterval(typing);
@@ -282,6 +302,7 @@ $('next').onclick = () => {
   clearInterval(typing);
   $('story').hidden = true;
   $('final').hidden = false;
+  setMode('final');
 };
 $('replay').onclick = () => {
   $('final').hidden = true;
@@ -289,39 +310,18 @@ $('replay').onclick = () => {
   show(0);
 };
 
-// ---- Nhạc Jingle Bells (phạm vi công cộng), tạo bằng Web Audio ----
-const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
-const SONG = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'
-  .split(' ').map(s => [N[s[0]], +s.slice(1)]);
-let audio, timer, playing = false;
-
+// ---- Nhạc nền (file mp3 nằm cạnh index.html) ----
+const bgm = $('bgm');
+bgm.volume = .8;
 function play() {
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-  audio.resume();
-  const out = audio.createGain();
-  out.connect(audio.destination);
-  let t = audio.currentTime + .1;
-  for (const [freq, beats] of SONG) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(.15, t);
-    g.gain.exponentialRampToValueAtTime(.001, t + beats * .28);
-    o.connect(g).connect(out);
-    o.start(t); o.stop(t + beats * .28);
-    t += beats * .28;
-  }
-  play.out = out;
-  timer = setTimeout(play, (t - audio.currentTime + 1) * 1000);
-  playing = true;
+  bgm.play().catch(() => {});
   $('music').textContent = '🔔 Tắt nhạc';
 }
 function stop() {
-  clearTimeout(timer);
-  play.out?.disconnect();
-  playing = false;
+  bgm.pause();
   $('music').textContent = '🔕 Bật nhạc';
 }
-$('music').onclick = () => playing ? stop() : play();
+$('music').onclick = () => bgm.paused ? play() : stop();
 
 // ---- Tạo link thiệp mới ----
 $('share').onclick = async () => {
@@ -347,6 +347,25 @@ const fx = {
   disp: 0,                        // 0 = vòm thông, 1 = tan thành đốm sáng
   auto: 1                         // tự trôi về phía trước
 };
+
+// Mỗi cảnh của câu chuyện có một kiểu chuyển động 3D riêng
+//   speed: tốc độ bay, fov: độ rộng ống kính, bright: độ sáng đèn, tilt: ngước/cúi,
+//   base: mức tan thành đốm sáng, warp: tuyết lao vút như bay siêu tốc
+const MODES = {
+  cover: { speed: 1.5, fov: 1,    bright: 1.15, tilt: 0,    base: 0,   warp: 0 },
+  0:     { speed: .8,  fov: 1,    bright: 1.2,  tilt: .03,  base: 0,   warp: 0 },   // thị trấn đêm
+  1:     { speed: .3,  fov: .9,   bright: 1.4,  tilt: .1,   base: 0,   warp: 0 },   // danh sách bé ngoan
+  2:     { speed: 16,  fov: 1.3,  bright: 1.6,  tilt: -.05, base: 0,   warp: 1 },   // bay qua mặt trăng
+  3:     { speed: .45, fov: .95,  bright: 1.2,  tilt: .14,  base: 0,   warp: 0 },   // đáp xuống mái nhà
+  4:     { speed: .2,  fov: .88,  bright: 1.8,  tilt: 0,    base: 0,   warp: 0 },   // quà dưới gốc thông
+  final: { speed: .3,  fov: 1.1,  bright: 1.5,  tilt: 0,    base: .5,  warp: 0 }    // lá thư: trời đầy đốm sáng
+};
+const mode = { ...MODES.cover };
+let modeT = MODES.cover;
+function setMode(k) {
+  modeT = MODES[k];
+  if (k === 2) santa.next = 0;          // cảnh bay: ông Noel bay ngang trời ngay
+}
 addEventListener('pointermove', e => {
   fx.tmx = e.clientX / innerWidth * 2 - 1;
   fx.tmy = -(e.clientY / innerHeight * 2 - 1);
@@ -404,13 +423,21 @@ const gl3d = (() => {
     if (Math.random() < .42) add(cx + g(.4), cy - .5 - Math.random() * .7, cz, 2, .38 + Math.random() * .2, pick(ORN), 1);
   }
   // Dây đèn thả xuống từ vòm
-  const strands = small ? 170 : 300;
+  // Vòng đèn uốn theo vòm, cách đều nhau: bay qua sẽ thấy nhịp từng vòng
+  const RING_GAP = 7.5;
+  for (let z = -2; z > -LEN; z -= RING_GAP) {
+    const warm = Math.random() < .6;
+    for (let th = -.3; th < Math.PI + .3; th += small ? .11 : .075)
+      add(6.3 * Math.cos(th) + g(.04), 6.3 * Math.sin(th) - 1.2 + g(.04), z + g(.08), 1, .5,
+          warm ? pick(LIGHT.slice(0, 3)) : pick(LIGHT));
+  }
+  const strands = small ? 220 : 420;
   for (let i = 0; i < strands; i++) {
     const th = .12 * Math.PI + Math.random() * .76 * Math.PI;
     const x = 6.6 * Math.cos(th), top = 6.6 * Math.sin(th) - 1.2, z = -Math.random() * LEN;
     const len = (1 + Math.random() * 3.2) * Math.sin(th);
     const col = Math.random() < .6 ? pick(LIGHT) : null;
-    for (let d = 0; d < len; d += .32) add(x + g(.05), top - d, z + g(.05), 1, .42, col || pick(LIGHT), d);
+    for (let d = 0; d < len; d += .3) add(x + g(.05), top - d, z + g(.05), 1, .48, col || pick(LIGHT), d);
   }
   // Tuyết dưới nền
   const ground = small ? 900 : 1600;
@@ -455,6 +482,7 @@ const gl3d = (() => {
   const FS = `
     precision mediump float;
     uniform highp float uTime;
+    uniform float uBright;
     varying vec3 vColor; varying float vType, vSeed, vAlpha, vGlow, vDisp;
     void main() {
       vec2 c = gl_PointCoord - .5;
@@ -478,7 +506,7 @@ const gl3d = (() => {
       }
       float bokeh = (1.0 - smoothstep(.75, 1.0, r)) * .35 + exp(-r * r * 10.0) * .5;
       a = mix(a, bokeh, vDisp * step(.5, vType));
-      col *= 1.0 + vGlow * 2.2;
+      col *= (1.0 + vGlow * 2.2) * (vType < .5 ? 1.0 : uBright);
       gl_FragColor = vec4(col, a * vAlpha);
     }`;
 
@@ -503,7 +531,7 @@ const gl3d = (() => {
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
   }
   const U = {};
-  for (const n of ['uProj', 'uView', 'uTime', 'uCamZ', 'uLen', 'uDisp', 'uIntro', 'uScale', 'uAspect', 'uMaxSize', 'uMouse'])
+  for (const n of ['uProj', 'uView', 'uTime', 'uCamZ', 'uLen', 'uDisp', 'uIntro', 'uScale', 'uAspect', 'uMaxSize', 'uMouse', 'uBright'])
     U[n] = gl.getUniformLocation(prog, n);
   gl.uniform1f(U.uLen, LEN);
   gl.uniform1f(U.uMaxSize, Math.min(160, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]));
@@ -512,10 +540,12 @@ const gl3d = (() => {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);           // cộng sáng
   gl.clearColor(.01, .015, .04, 1);
 
+  const glow = $('glow'), gctx = glow.getContext('2d');
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
     cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr;
     gl.viewport(0, 0, cvs.width, cvs.height);
+    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
   }
   addEventListener('resize', resize);
   resize();
@@ -531,15 +561,16 @@ const gl3d = (() => {
 
   let camZ = 0, intro = 0;
   cvs.classList.add('on');
+  glow.classList.add('on');
   return function draw(t, dt) {
     intro = Math.min(1, intro + dt / 3.2);
     const ie = 1 - Math.pow(1 - intro, 3);
-    camZ = (camZ + (1.5 * fx.auto * (reduceMotion ? .2 : 1) + fx.vel) * dt) % LEN;
+    camZ = (camZ + (mode.speed * fx.auto * (reduceMotion ? .2 : 1) + fx.vel) * dt) % LEN;
     if (camZ < 0) camZ += LEN;
     const aspect = cvs.width / cvs.height;
     const s = fx.disp * fx.disp * (3 - 2 * fx.disp);
-    const fov = (aspect < 1 ? 80 : 62) * Math.PI / 180 * (1 + s * .35);
-    const rx = Math.sin(t * .25) * .035 + (1 - ie) * .55 + fx.my * .04;   // "thở" + mở màn ngước lên
+    const fov = Math.min(2.6, (aspect < 1 ? 80 : 62) * Math.PI / 180 * mode.fov * (1 + s * .35));
+    const rx = Math.sin(t * .25) * .035 + (1 - ie) * .55 + fx.my * .04 + mode.tilt;   // "thở" + mở màn ngước lên
     const ry = Math.sin(t * .17) * .05 - fx.mx * .06;
     gl.uniformMatrix4fv(U.uProj, false, perspective(fov, aspect, .1, 200));
     gl.uniformMatrix4fv(U.uView, false, view(rx, ry));
@@ -550,8 +581,10 @@ const gl3d = (() => {
     gl.uniform1f(U.uScale, cvs.height / (2 * Math.tan(fov / 2)));
     gl.uniform1f(U.uAspect, aspect);
     gl.uniform2f(U.uMouse, fx.mx, fx.my);
+    gl.uniform1f(U.uBright, mode.bright);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.POINTS, 0, COUNT);
+    gctx.drawImage(cvs, 0, 0, glow.width, glow.height);       // chép sang lớp bloom
   };
 })();
 
@@ -576,7 +609,63 @@ function spawn(f, top) {
     lvl: z > .88 ? 3 : z > .72 ? 2 : z < .12 ? 1 : 0
   });
   f.alpha = (.35 + .55 * z) * (f.lvl >= 2 ? .6 : 1);
+  if (top && mode.warp > .5) {           // khi bay siêu tốc: tuyết sinh ra gần tâm rồi lao ra ngoài
+    f.x = W / 2 + (Math.random() - .5) * W * .5;
+    f.y = H * .42 + (Math.random() - .5) * H * .4;
+  }
   return f;
+}
+
+// ---- Ông già Noel bay ngang trời, để lại vệt sáng lấp lánh ----
+const GOLD = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(.3, 'rgba(255,200,110,.8)'); gr.addColorStop(1, 'rgba(255,150,60,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  return c;
+})();
+const santa = { active: false, next: 5, t: 0, dur: 7, y0: 0, size: 34, trail: [] };
+function updateSanta(dt) {
+  santa.next -= dt;
+  if (!santa.active && santa.next <= 0 && !reduceMotion) {
+    Object.assign(santa, {
+      active: true, t: 0, dur: mode.warp > .5 ? 3.5 : 7 + Math.random() * 2,
+      y0: H * (.1 + Math.random() * .16), size: W < 600 ? 24 : 34
+    });
+  }
+  if (santa.active) {
+    santa.t += dt / santa.dur;
+    const s = santa.size;
+    const x = -s * 4 + (W + s * 8) * santa.t;
+    const y = santa.y0 - Math.sin(santa.t * Math.PI) * H * .06 + Math.sin(santa.t * 40) * 3;
+    santa.x = x; santa.y = y;
+    for (let k = 0; k < 3; k++)
+      santa.trail.push({ x: x + Math.random() * s * .5, y: y - s * .2 + (Math.random() - .5) * s * .4,
+                         vx: -20 - Math.random() * 30, vy: 10 + Math.random() * 25, life: 1, r: 3 + Math.random() * 6 });
+    if (santa.t >= 1) { santa.active = false; santa.next = 12 + Math.random() * 10; }
+  }
+  for (const p of santa.trail) { p.life -= dt / 1.6; p.x += p.vx * dt; p.y += p.vy * dt; }
+  santa.trail = santa.trail.filter(p => p.life > 0);
+}
+function drawSanta() {
+  cx.globalCompositeOperation = 'lighter';
+  for (const p of santa.trail) {
+    cx.globalAlpha = p.life * (.6 + .4 * Math.sin(p.life * 30 + p.r));
+    const d = p.r * 2 * (.5 + p.life * .5);
+    cx.drawImage(GOLD, p.x - d / 2, p.y - d / 2, d, d);
+  }
+  cx.globalCompositeOperation = 'source-over';
+  if (!santa.active) return;
+  const s = santa.size, x = santa.x, y = santa.y;
+  cx.globalAlpha = Math.min(1, Math.sin(santa.t * Math.PI) * 3);
+  cx.font = `${s}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+  cx.textBaseline = 'middle';
+  cx.shadowColor = 'rgba(255,210,120,.9)'; cx.shadowBlur = 18;
+  cx.fillText('🛷', x, y);
+  cx.fillText('🎅', x + s * .15, y - s * .55);
+  cx.fillText('🦌', x + s * 1.15, y - s * .1 + Math.sin(santa.t * 60) * 2);
+  cx.fillText('🦌', x + s * 2.15, y - s * .1 + Math.sin(santa.t * 60 + 1.5) * 2);
+  cx.shadowBlur = 0;
 }
 function resizeSnow() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -594,13 +683,15 @@ let last = performance.now();
 (function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const t = now / 1000;
-  const want = burst.hover || now < burst.until ? 1 : 0;
-  fx.disp += (want - fx.disp) * Math.min(1, dt * (want ? 2.5 : 3));
-  fx.auto += ((want ? 0 : 1) - fx.auto) * Math.min(1, dt * 3);
+  for (const k in mode) mode[k] += (modeT[k] - mode[k]) * Math.min(1, dt * 1.4);
+  const bursting = burst.hover || now < burst.until;
+  const want = bursting ? 1 : modeT.base;
+  fx.disp += (want - fx.disp) * Math.min(1, dt * (want > fx.disp ? 2.5 : 3));
+  fx.auto += ((bursting ? 0 : 1) - fx.auto) * Math.min(1, dt * 3);
   fx.vel *= Math.exp(-dt * 2.2);
   fx.mx += (fx.tmx - fx.mx) * Math.min(1, dt * 6);
   fx.my += (fx.tmy - fx.my) * Math.min(1, dt * 6);
-  if (play.out) play.out.gain.value = 1 - .6 * fx.disp;        // nhạc nhỏ lại khi tan
+  bgm.volume = .8 * (1 - .55 * Math.max(0, fx.disp - modeT.base));   // nhạc nhỏ lại khi tan
 
   if (gl3d) gl3d(t, dt);
 
@@ -608,19 +699,26 @@ let last = performance.now();
   cx.clearRect(0, 0, W, H);
   cx.globalAlpha = 1;
   const px = fx.mx * .5, py = -fx.my * .5;                    // lệch -0.5..0.5 theo con trỏ
+  const gust = Math.max(0, fx.disp - mode.base);
   for (const f of flakes) {
     f.ph += f.freq * dt;
-    f.vx += (f.x - W / 2) / W * 2 * 260 * (.3 + f.z) * fx.disp * dt;   // gió thổi ra ngoài khi tan
+    f.vx += (f.x - W / 2) / W * 2 * 260 * (.3 + f.z) * gust * dt;      // gió thổi ra ngoài khi tan
     f.vx *= Math.exp(-dt * 1.5);
     f.x += f.vx * dt;
-    f.y += f.fall * (1 + .6 * fx.disp) * dt;
+    f.y += f.fall * (1 + .6 * gust) * dt;
+    if (mode.warp > .01) {                                            // lao vút từ tâm ra ngoài
+      f.x += (f.x - W / 2) / W * mode.warp * 900 * (.2 + f.z) * dt;
+      f.y += (f.y - H * .42) / H * mode.warp * 700 * (.2 + f.z) * dt;
+    }
     const x = f.x + Math.sin(f.ph) * f.amp - px * 60 * (.2 + f.z);
     const y = f.y - py * 34 * (.2 + f.z);
-    if (f.y > H + 40 || x < -80 || x > W + 80) { spawn(f, true); continue; }
+    if (f.y > H + 40 || f.y < -400 || x < -80 || x > W + 80) { spawn(f, true); continue; }
     cx.globalAlpha = f.alpha * snowAlpha;
     const d = f.r * (f.lvl ? 2.4 : 2);
     cx.drawImage(SOFT[f.lvl], x - d / 2, y - d / 2, d, d);
   }
+  updateSanta(dt);
+  drawSanta();
   requestAnimationFrame(frame);
 })(performance.now());
 </script>
