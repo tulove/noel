@@ -134,13 +134,13 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const DEFAULT_WISH = 'Chúc bạn một mùa Giáng Sinh an lành, ấm áp bên những người thân yêu.\nNăm mới nhiều sức khỏe, niềm vui và may mắn!';
+const DEFAULT_WISH = 'Chúc em một mùa Giáng Sinh an lành, ấm áp bên những người thân yêu.\nNăm mới nhiều sức khỏe, niềm vui và may mắn!';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Dữ liệu thiệp nằm sau dấu # trong link, nên không bị gửi lên máy chủ
 function readLink() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const to = p.get('to') || '', from = p.get('from') || 'Tú';   // người gửi mặc định
+  const to = p.get('to') || 'em', from = p.get('from') || 'Tú';   // người gửi mặc định
   $('coverTo').textContent = to ? `Gửi ${to}` : '';
   $('to').textContent = to ? `Gửi ${to} thân mến,` : 'Gửi bạn thân mến,';
   $('wish').textContent = p.get('wish') || DEFAULT_WISH;
